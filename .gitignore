@@ -1,0 +1,38 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+venv/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Jupyter files
+.ipynb_checkpoints/
+
+# Generated traffic data
+data/processed/*
+!data/processed/.gitkeep
+
+# Sensitive packet captures
+data/samples/*.pcap
+data/samples/*.pcapng
+
+# Generated reports
+reports/*
+!reports/.gitkeep
+
+# Machine learning artifacts
+models/*.pkl
+models/*.joblib
+
+# IDE files
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
