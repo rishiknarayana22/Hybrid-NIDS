@@ -73,7 +73,7 @@ The evaluation used a group-aware stratified split with zero overlapping feature
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/hybrid-nids.git
+git clone https://github.com/rishiknarayana22/hybrid-nids.git
 cd hybrid-nids
 ```
 
