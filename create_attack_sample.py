@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 from scapy.all import Ether, IP, TCP, UDP, ICMP, wrpcap
@@ -7,7 +8,6 @@ OUTPUT_FILE = Path("data/samples/suspicious_traffic.pcap")
 
 packets = []
 
-# Synthetic source and destination addresses
 source_ip = "192.168.1.100"
 target_ip = "192.168.1.200"
 
@@ -23,79 +23,134 @@ def add_packet(packet, timestamp):
 
 
 # ------------------------------------------------
-# 1. Simulate a TCP SYN port scan
+# 1. Simulated TCP SYN port scan
 # ------------------------------------------------
 
 scan_ports = [21, 22, 23, 25, 53, 80, 443, 3306]
 
 for index, port in enumerate(scan_ports):
+    source_port = 40000 + index
+    timestamp = base_time + index * 0.2
 
-    packet = (
+    # Scanner sends SYN
+    syn = (
         Ether(src=source_mac, dst=target_mac)
         / IP(src=source_ip, dst=target_ip)
         / TCP(
-            sport=40000 + index,
+            sport=source_port,
             dport=port,
-            flags="S"
+            flags="S",
+            seq=1000 + index,
         )
     )
+    add_packet(syn, timestamp)
 
-    add_packet(packet, base_time + index * 0.1)
+    # Target responds with RST-ACK.
+    # This represents a closed-port response.
+    rst_ack = (
+        Ether(src=target_mac, dst=source_mac)
+        / IP(src=target_ip, dst=source_ip)
+        / TCP(
+            sport=port,
+            dport=source_port,
+            flags="RA",
+            seq=2000 + index,
+            ack=1001 + index,
+        )
+    )
+    add_packet(rst_ack, timestamp + 0.02)
 
 
 # ------------------------------------------------
-# 2. Simulate a high TCP SYN connection rate
+# 2. Simulated high-rate TCP SYN connection attempts
 # ------------------------------------------------
 
 for index in range(15):
+    source_port = 41000 + index
+    timestamp = base_time + 3 + index * 0.1
 
-    packet = (
+    syn = (
         Ether(src=source_mac, dst=target_mac)
         / IP(src=source_ip, dst=target_ip)
         / TCP(
-            sport=41000 + index,
+            sport=source_port,
             dport=8080,
-            flags="S"
+            flags="S",
+            seq=3000 + index,
         )
     )
+    add_packet(syn, timestamp)
 
-    add_packet(packet, base_time + 2 + index * 0.1)
+    # Target sends RST-ACK response
+    rst_ack = (
+        Ether(src=target_mac, dst=source_mac)
+        / IP(src=target_ip, dst=source_ip)
+        / TCP(
+            sport=8080,
+            dport=source_port,
+            flags="RA",
+            seq=4000 + index,
+            ack=3001 + index,
+        )
+    )
+    add_packet(rst_ack, timestamp + 0.02)
 
 
 # ------------------------------------------------
-# 3. Add normal UDP traffic
+# 3. Normal UDP request and response
 # ------------------------------------------------
 
-udp_packet = (
+udp_request = (
     Ether(src=source_mac, dst=target_mac)
     / IP(src=source_ip, dst=target_ip)
     / UDP(sport=53000, dport=53)
+    / b"synthetic-dns-request"
 )
 
-add_packet(udp_packet, base_time + 5)
+udp_response = (
+    Ether(src=target_mac, dst=source_mac)
+    / IP(src=target_ip, dst=source_ip)
+    / UDP(sport=53, dport=53000)
+    / b"synthetic-dns-response"
+)
+
+add_packet(udp_request, base_time + 6)
+add_packet(udp_response, base_time + 6.05)
 
 
 # ------------------------------------------------
-# 4. Add normal ICMP traffic
+# 4. Normal ICMP echo request and reply
 # ------------------------------------------------
 
-icmp_packet = (
+icmp_request = (
     Ether(src=source_mac, dst=target_mac)
     / IP(src=source_ip, dst=target_ip)
-    / ICMP(type=8)
+    / ICMP(type=8, code=0, id=1234, seq=1)
 )
 
-add_packet(icmp_packet, base_time + 6)
+icmp_reply = (
+    Ether(src=target_mac, dst=source_mac)
+    / IP(src=target_ip, dst=source_ip)
+    / ICMP(type=0, code=0, id=1234, seq=1)
+)
+
+add_packet(icmp_request, base_time + 7)
+add_packet(icmp_reply, base_time + 7.05)
 
 
-# Sort packets by timestamp
+# ------------------------------------------------
+# 5. Sort and save PCAP
+# ------------------------------------------------
+
 packets.sort(key=lambda packet: float(packet.time))
 
-# Save the synthetic PCAP
 OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-
 wrpcap(str(OUTPUT_FILE), packets)
 
 print("Synthetic suspicious traffic PCAP created.")
 print(f"Output file: {OUTPUT_FILE}")
 print(f"Total packets: {len(packets)}")
+print("TCP scan ports:", scan_ports)
+print("High-rate SYN attempts: 15")
+print("UDP packets: 2")
+print("ICMP packets: 2")

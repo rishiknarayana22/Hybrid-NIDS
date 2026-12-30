@@ -28,6 +28,7 @@ reports/*
 # Machine learning artifacts
 models/*.pkl
 models/*.joblib
+!models/random_forest_multiclass_v2.joblib
 
 # IDE files
 .vscode/
@@ -36,3 +37,11 @@ models/*.joblib
 # Operating system files
 .DS_Store
 Thumbs.db
+# Downloaded CIC-IDS2017 datasets
+data/datasets/
+
+# Backup files
+*.backup
+
+# Pytest cache
+.pytest_cache/
